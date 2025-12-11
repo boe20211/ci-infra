@@ -21,7 +21,7 @@ resource "google_tpu_v2_vm" "tpu_v6_ci" {
   runtime_version  = "v2-alpha-tpuv6e"
   accelerator_type = var.accelerator_type
 
-  dynamic "scheduling_config" {    
+  dynamic "scheduling_config" {
     for_each = var.reserved ? [1] : []
     content {
       reserved = var.reserved
@@ -41,6 +41,13 @@ resource "google_tpu_v2_vm" "tpu_v6_ci" {
   metadata = {
     "startup-script" = <<-EOF
       #!/bin/bash
+      
+      echo "Checking for dpkg locks..."
+      while sudo fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1 || sudo fuser /var/lib/dpkg/lock >/dev/null 2>&1; do
+         echo "Waiting for dpkg lock to be released (sleeping 5s)..."
+         sleep 5
+      done
+      echo "dpkg locks released. Proceeding with installations."
 
       apt-get update
       apt-get install -y curl build-essential jq
